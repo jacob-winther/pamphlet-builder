@@ -38,6 +38,7 @@ import {
   validatePosition,
   validateQrData,
   validateStrokeWidth,
+  validateTableRows,
   type Validation,
 } from '@/domain/validation'
 import { measureImage, readAsDataUrl } from '@/services/files'
@@ -85,6 +86,8 @@ export const useEditorStore = defineStore('editor', {
     past: [] as string[],
     future: [] as string[],
     gesture: null as null | { snapshot: string; origin: Geometry; changed: boolean },
+    /** An open transaction groups several changes into one undo step (REQ-MCP-05). */
+    batch: null as null | { snapshot: string; changed: boolean },
     zoom: 'fit' as Zoom,
     showGrid: false,
     snapToGrid: false,
@@ -122,6 +125,7 @@ export const useEditorStore = defineStore('editor', {
   actions: {
     /* ------------------------- lifecycle ------------------------- */
     async open(id: string): Promise<boolean> {
+      await this.flushSave()
       const library = useLibraryStore()
       await library.load()
       const p = library.byId(id)
@@ -132,6 +136,7 @@ export const useEditorStore = defineStore('editor', {
       this.past = []
       this.future = []
       this.gesture = null
+      this.batch = null
       this.fieldErrors = {}
       this.saveState = 'saved'
       return true
@@ -147,14 +152,41 @@ export const useEditorStore = defineStore('editor', {
     /** Apply a document change as one undoable step (REQ-EDT-12) and schedule auto-save. */
     change(fn: (p: Pamphlet) => void) {
       if (!this.pamphlet) return
-      if (!this.gesture) {
-        this.past.push(snapshot(this.pamphlet))
-        if (this.past.length > HISTORY_LIMIT) this.past.shift()
-        this.future = []
-      } else this.gesture.changed = true
+      if (this.gesture) this.gesture.changed = true
+      else if (this.batch) this.batch.changed = true
+      else this.pushHistory(snapshot(this.pamphlet))
       fn(this.pamphlet)
       this.pamphlet.updatedAt = Date.now()
       this.scheduleSave()
+    },
+
+    pushHistory(snap: string) {
+      this.past.push(snap)
+      if (this.past.length > HISTORY_LIMIT) this.past.shift()
+      this.future = []
+    },
+
+    /**
+     * REQ-MCP-05: run `fn` as one undo step. When `succeeded(result)` is false, or `fn` throws,
+     * every change it made is rolled back and no step is recorded.
+     */
+    transaction<T>(fn: () => T, succeeded: (result: T) => boolean = Boolean): T {
+      if (!this.pamphlet || this.gesture || this.batch) return fn()
+      const b = { snapshot: snapshot(this.pamphlet), changed: false }
+      this.batch = b
+      let result: T
+      try {
+        result = fn()
+      } catch (err) {
+        this.batch = null
+        if (b.changed) this.restore(b.snapshot)
+        throw err
+      }
+      this.batch = null
+      if (!succeeded(result)) {
+        if (b.changed) this.restore(b.snapshot)
+      } else if (b.changed) this.pushHistory(b.snapshot)
+      return result
     },
 
     restore(json: string) {
@@ -225,6 +257,11 @@ export const useEditorStore = defineStore('editor', {
     /* ------------------------- element CRUD ------------------------- */
     findElement(id: string): PamphletElement | undefined {
       return this.panel?.elements.find((e) => e.id === id)
+    },
+
+    /** Index of the panel holding element `id`, or -1. */
+    panelOf(id: string): number {
+      return this.panels.findIndex((p) => p.elements.some((e) => e.id === id))
     },
 
     /** REQ-EDT-04 */
@@ -343,6 +380,8 @@ export const useEditorStore = defineStore('editor', {
           else errors[field] = { valid: false, error: 'validation.option' }
         } else if (field === 'text') {
           apply[field] = typeof value === 'string' ? value : String(value ?? '')
+        } else if (field === 'rows' && el.type === 'table') {
+          if (!fail(field, validateTableRows(value))) apply[field] = (value as string[][]).map((r) => [...r])
         } else if (field === 'data' && el.type === 'qr') {
           const ecl = (patch.errorCorrection as typeof el.errorCorrection) ?? el.errorCorrection
           if (!fail(field, validateQrData(value, ecl))) apply[field] = value
@@ -386,11 +425,7 @@ export const useEditorStore = defineStore('editor', {
     endGesture() {
       const g = this.gesture
       this.gesture = null
-      if (g?.changed) {
-        this.past.push(g.snapshot)
-        if (this.past.length > HISTORY_LIMIT) this.past.shift()
-        this.future = []
-      }
+      if (g?.changed) this.pushHistory(g.snapshot)
     },
 
     /** Move by a cumulative delta since the gesture began, with snapping and clamping. */
@@ -563,15 +598,24 @@ export const useEditorStore = defineStore('editor', {
         return false
       }
       if (n === p.panels.length) return true
-      const lost = removedPagesWithContent(p.panels, n)
-      if (lost.length > 0) {
-        const ok = await useDialogsStore().ask({ key: 'confirm.removePages', params: { count: lost.length }, danger: true })
-        if (!ok) return false
-      }
+      if (!(await this.confirmPageCount(n))) return false
+      this.applyPageCount(n)
+      return true
+    },
+
+    /** Ask before removing pages with content (REQ-FMT-05). True when nothing is lost or the user agrees. */
+    async confirmPageCount(n: number): Promise<boolean> {
+      const lost = this.pamphlet ? removedPagesWithContent(this.pamphlet.panels, n) : []
+      if (lost.length === 0) return true
+      return useDialogsStore().ask({ key: 'confirm.removePages', params: { count: lost.length }, danger: true })
+    },
+
+    /** Resize a booklet to a valid page count, without asking. */
+    applyPageCount(n: number) {
+      if (!this.pamphlet || this.pamphlet.panels.length === n) return
       this.change((doc) => (doc.panels = resizeBooklet(doc.panels, n)))
       if (this.activePanel >= n) this.activePanel = n - 1
       this.select(null)
-      return true
     },
 
     /* ------------------------- keyboard (REQ-EDT-05/06/10/12/16) ------------------------- */

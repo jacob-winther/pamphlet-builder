@@ -30,3 +30,14 @@ describe('REQ-ARC-03 hash routing', () => {
     expect(readFileSync(join(root, 'router.ts'), 'utf8')).toMatch(/createWebHashHistory\(\)/)
   })
 })
+
+describe('REQ-MCP-01 WebMCP access is isolated', () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(join(root, dir), { withFileTypes: true }).flatMap((d) =>
+      d.isDirectory() ? walk(join(dir, d.name)) : [join(dir, d.name)],
+    )
+  test('only services/modelContext.ts touches the browser modelContext API', () => {
+    const users = walk('.').filter((f) => /\.(ts|vue)$/.test(f) && /\.modelContext\b/.test(readFileSync(join(root, f), 'utf8')))
+    expect(users).toEqual([join('services', 'modelContext.ts')])
+  })
+})

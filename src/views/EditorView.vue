@@ -41,6 +41,13 @@ onBeforeUnmount(() => {
   void editor.close()
 })
 watch(() => route.params.id, load)
+// Keep the name field in step when the name changes elsewhere (undo, WebMCP update_pamphlet).
+watch(
+  () => editor.pamphlet?.name,
+  (n) => {
+    if (n !== undefined) nameText.value = n
+  },
+)
 
 function onKey(e: KeyboardEvent) {
   if (exporter.open || templates.saveDialog) return

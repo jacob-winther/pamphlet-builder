@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { clonePamphlet, copyName, createBlankPamphlet } from '@/domain/factory'
-import { BOOKLET_DEFAULT_PAGES } from '@/domain/paper'
+import { BOOKLET_DEFAULT_PAGES, isFoldType, isOrientation, isPaperSize } from '@/domain/paper'
 import { parsePamphletFile, serializePamphlet } from '@/domain/schema'
 import type { FoldType, Orientation, Pamphlet, PaperSize } from '@/domain/types'
 import { validateName, validatePageCount, type Validation } from '@/domain/validation'
@@ -10,6 +10,9 @@ import { repository } from '@/services/repository'
 import { useDialogsStore } from './dialogs'
 import { useNotificationsStore } from './notifications'
 import { useTemplatesStore } from './templates'
+
+type FieldError = Extract<Validation, { valid: false }>
+export type CreateResult = { ok: true; id: string } | { ok: false; errors: Record<string, FieldError> }
 
 export interface PamphletDraft {
   name: string
@@ -89,16 +92,40 @@ export const useLibraryStore = defineStore('library', {
     async createFromDraft(): Promise<string | null> {
       this.draftTouched = { name: true, pageCount: true }
       if (!this.draftValid) return null
-      const d = this.draft
-      let p: Pamphlet | null
+      const r = await this.create(this.draft)
+      return r.ok ? r.id : null
+    },
+
+    /**
+     * REQ-LIB-02/03/04, REQ-TPL-04, REQ-MCP-03: validate and create a pamphlet. A template fixes
+     * fold type, orientation and page count. Throws only when storage fails.
+     */
+    async create(d: Omit<PamphletDraft, 'templateId'> & { templateId?: string | null }): Promise<CreateResult> {
+      const errors: Record<string, FieldError> = {}
+      const name = validateName(d.name)
+      if (!name.valid) errors.name = name
+      if (!isPaperSize(d.paperSize)) errors.paperSize = { valid: false, error: 'validation.option' }
+      let p: Pamphlet | null = null
       if (d.templateId) {
-        p = useTemplatesStore().instantiate(d.templateId, { name: d.name, paperSize: d.paperSize })
+        if (!useTemplatesStore().summaryById(d.templateId)) errors.templateId = { valid: false, error: 'validation.unknownTemplate' }
+        else if (Object.keys(errors).length === 0) p = useTemplatesStore().instantiate(d.templateId, { name: d.name.trim(), paperSize: d.paperSize })
       } else {
-        p = createBlankPamphlet({ name: d.name, paperSize: d.paperSize, foldType: d.foldType, orientation: d.orientation, pageCount: d.pageCount })
+        if (!isFoldType(d.foldType)) errors.foldType = { valid: false, error: 'validation.option' }
+        if (!isOrientation(d.orientation)) errors.orientation = { valid: false, error: 'validation.option' }
+        const pages = d.foldType === 'booklet' ? validatePageCount(d.pageCount) : ({ valid: true } as Validation)
+        if (!pages.valid) errors.pageCount = pages
+        if (Object.keys(errors).length === 0)
+          p = createBlankPamphlet({
+            name: d.name.trim(),
+            paperSize: d.paperSize,
+            foldType: d.foldType,
+            orientation: d.foldType === 'flat' ? d.orientation : 'portrait',
+            pageCount: d.pageCount,
+          })
       }
-      if (!p) return null
+      if (!p) return { ok: false, errors }
       await this.save(p)
-      return p.id
+      return { ok: true, id: p.id }
     },
 
     /** Upsert in memory and persist (REQ-PER-01). Throws on storage failure. */

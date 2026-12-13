@@ -3,6 +3,7 @@ import type en from './en'
 const da: typeof en = {
   app: { title: 'Folderbyggeren', tagline: 'Design foldbare foldere i A4 eller A3, og print dem dobbeltsidet.' },
   nav: { library: 'Mine foldere', templates: 'Skabeloner' },
+  agent: { badge: 'AI-værktøjer', tooltip: '{count} værktøjer er tilgængelige for AI-agenter i denne browser (WebMCP).' },
   lang: { label: 'Sprog' },
   common: {
     cancel: 'Annullér', confirm: 'Bekræft', delete: 'Slet', save: 'Gem', close: 'Luk', open: 'Åbn',
@@ -119,6 +120,8 @@ const da: typeof en = {
     imageEmpty: 'Billedfilen er tom.', qrEmpty: 'Indtast et link eller en tekst til QR-koden.',
     qrTooLong: 'For meget data til en QR-kode med dette fejlkorrektionsniveau.',
     tableRows: 'En tabel kan have 1 til {max} rækker.', tableCols: 'En tabel kan have 1 til {max} kolonner.',
+    tableRagged: 'Alle rækker i tabellen skal have lige mange celler.', tableCell: 'Tabelceller skal være tekst.',
+    unknownTemplate: 'Ukendt skabelon.',
     locked: 'Lås elementet op for at ændre det.', option: 'Ugyldigt valg.', unknownField: 'Ukendt egenskab.',
   },
   import: {

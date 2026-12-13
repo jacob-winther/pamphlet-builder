@@ -89,6 +89,19 @@ export function validateTableSize(rows: number, cols: number): Validation {
   return ok
 }
 
+/** REQ-ELM-05, REQ-MCP-03: a full table body: 1–30 rows × 1–10 columns of strings, all rows equally long. */
+export function validateTableRows(rows: unknown): Validation {
+  if (!Array.isArray(rows) || rows.length < 1 || rows.length > TABLE_MAX_ROWS)
+    return fail('validation.tableRows', { max: TABLE_MAX_ROWS })
+  const cols = Array.isArray(rows[0]) ? rows[0].length : 0
+  if (cols < 1 || cols > TABLE_MAX_COLS) return fail('validation.tableCols', { max: TABLE_MAX_COLS })
+  for (const r of rows) {
+    if (!Array.isArray(r) || r.length !== cols) return fail('validation.tableRagged')
+    if (!r.every((c) => typeof c === 'string')) return fail('validation.tableCell')
+  }
+  return ok
+}
+
 /** Normalise any angle to [0, 360) (REQ-EDT-08). */
 export function normalizeRotation(deg: number): number {
   if (!Number.isFinite(deg)) return 0

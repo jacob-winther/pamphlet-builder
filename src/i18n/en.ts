@@ -1,6 +1,7 @@
 export default {
   app: { title: 'Pamphlet Builder', tagline: 'Design foldable pamphlets in A4 or A3 and print them double-sided.' },
   nav: { library: 'My pamphlets', templates: 'Templates' },
+  agent: { badge: 'AI tools', tooltip: '{count} tools are available to AI agents in this browser (WebMCP).' },
   lang: { label: 'Language' },
   common: {
     cancel: 'Cancel', confirm: 'Confirm', delete: 'Delete', save: 'Save', close: 'Close', open: 'Open',
@@ -117,6 +118,8 @@ export default {
     imageEmpty: 'The image file is empty.', qrEmpty: 'Enter a link or some text for the QR code.',
     qrTooLong: 'Too much data for a QR code at this error-correction level.',
     tableRows: 'A table can have 1 to {max} rows.', tableCols: 'A table can have 1 to {max} columns.',
+    tableRagged: 'Every table row must have the same number of cells.', tableCell: 'Table cells must be text.',
+    unknownTemplate: 'Unknown template.',
     locked: 'Unlock the element to change it.', option: 'Invalid option.', unknownField: 'Unknown property.',
   },
   import: {

@@ -14,6 +14,7 @@ import {
   validatePosition,
   validateQrData,
   validateStrokeWidth,
+  validateTableRows,
   validateTableSize,
 } from '@/domain/validation'
 
@@ -135,4 +136,24 @@ describe('REQ-ELM-05 table size (ECP 2.8)', () => {
     [2, 11, 'validation.tableCols'],
     [1.5, 2, 'validation.tableRows'],
   ])('I %sx%s', (r, c, e) => expect(err(validateTableSize(r, c))).toBe(e))
+})
+
+describe('REQ-ELM-05 REQ-MCP-03 table rows (ECP 2.13)', () => {
+  const grid = (r: number, c: number) => Array.from({ length: r }, () => Array.from({ length: c }, () => 'x'))
+  test.each([
+    ['V 1x1 (min)', grid(1, 1)],
+    ['V 3x2', grid(3, 2)],
+    ['V 30x10 (max)', grid(30, 10)],
+    ['V empty strings', [['', '']]],
+  ])('%s', (_, rows) => expect(validateTableRows(rows).valid).toBe(true))
+  test.each([
+    ['I 0 rows', [], 'validation.tableRows'],
+    ['I 31 rows', grid(31, 2), 'validation.tableRows'],
+    ['I 0 columns', [[]], 'validation.tableCols'],
+    ['I 11 columns', grid(2, 11), 'validation.tableCols'],
+    ['I ragged rows', [['a', 'b'], ['c']], 'validation.tableRagged'],
+    ['I row not an array', [['a'], 'b'], 'validation.tableRagged'],
+    ['I non-string cell', [['a', 1]], 'validation.tableCell'],
+    ['I not an array', 'a,b', 'validation.tableRows'],
+  ])('%s', (_, rows, e) => expect(err(validateTableRows(rows))).toBe(e))
 })

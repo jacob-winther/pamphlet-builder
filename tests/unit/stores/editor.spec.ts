@@ -461,3 +461,57 @@ describe('REQ-PER-01/02/03 auto-save', () => {
     expect(ed.panel!.elements).toHaveLength(1)
   })
 })
+
+describe('REQ-MCP-05 transaction', () => {
+  test('several changes → one undo step', async () => {
+    const ed = await setup()
+    ed.transaction(() => {
+      ed.addElement('text')
+      ed.addElement('rect')
+      return true
+    })
+    expect(ed.past).toHaveLength(1)
+    ed.undo()
+    expect(ed.panel!.elements).toHaveLength(0)
+  })
+  test('failed result → rolled back, no step', async () => {
+    const ed = await setup()
+    ed.transaction(() => (ed.addElement('text'), false))
+    expect(ed.panel!.elements).toHaveLength(0)
+    expect(ed.past).toHaveLength(0)
+  })
+  test('throw → rolled back and rethrown', async () => {
+    const ed = await setup()
+    expect(() =>
+      ed.transaction(() => {
+        ed.addElement('text')
+        throw new Error('x')
+      }),
+    ).toThrow('x')
+    expect(ed.panel!.elements).toHaveLength(0)
+    expect(ed.batch).toBeNull()
+  })
+  test('no change → no step', async () => {
+    const ed = await setup()
+    ed.transaction(() => true)
+    expect(ed.past).toHaveLength(0)
+  })
+  test('a new step clears redo', async () => {
+    const ed = await setup()
+    ed.addElement('text')
+    ed.undo()
+    ed.transaction(() => Boolean(ed.addElement('rect')))
+    expect(ed.canRedo).toBe(false)
+  })
+})
+
+describe('REQ-ELM-05 table rows property', () => {
+  test('V rows replace the table body; I ragged rejected', async () => {
+    const ed = await setup()
+    const id = ed.addElement('table')!
+    expect(ed.updateElement(id, { rows: [['a', 'b']] })).toBe(true)
+    expect(sel(ed)).toMatchObject({ rows: [['a', 'b']] })
+    expect(ed.updateElement(id, { rows: [['a'], ['b', 'c']] })).toBe(false)
+    expect(ed.fieldErrors.rows?.error).toBe('validation.tableRagged')
+  })
+})

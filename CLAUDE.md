@@ -40,8 +40,8 @@ First-time e2e setup: `npx playwright install chromium`.
 ```
 src/domain/      pure TypeScript: types, paper geometry, imposition, validation, geometry, schema, QR, factory
 src/templates/   built-in template catalogue (layouts relative to panel size; text in en + da)
-src/services/    side effects: IndexedDB repository, files/downloads, PDF assembly (pdf-lib), rasterizer
-src/stores/      Pinia stores: ALL business logic and state (library, editor, templates, exporter, settings, notifications, dialogs)
+src/services/    side effects: IndexedDB repository, files/downloads, PDF assembly (pdf-lib), rasterizer, WebMCP API (modelContext.ts)
+src/stores/      Pinia stores: ALL business logic and state (library, editor, templates, exporter, settings, notifications, dialogs, webmcp)
 src/components/  presentational ONLY: props in, events out. No store/service/router/pinia imports.
 src/views/       thin containers: read stores, pass props, map events to store actions
 src/i18n/        en.ts (source of truth for keys) and da.ts (typed against en)
@@ -55,6 +55,18 @@ Rules (enforced by `tests/unit/architecture.spec.ts`):
 - Validation lives in `src/domain/validation.ts`; stores reject invalid values and expose errors
   as i18n keys (`fieldErrors`, `Validation`); components only display them.
 - Confirmations go through `useDialogsStore().ask()`; notifications through `useNotificationsStore()`.
+- Only `src/services/modelContext.ts` touches the browser's `document.modelContext`/`navigator.modelContext`.
+
+## WebMCP tools (REQ-MCP-*)
+
+`src/stores/webmcpTools.ts` defines the agent tools (table 4.9.1 in the requirements), and
+`src/stores/webmcp.ts` registers them at startup (`main.ts`) when the browser supports WebMCP.
+Tools are thin adapters over existing store actions, so they get the UI's validation, undo and auto-save.
+- **Adding or changing a UI feature?** Decide whether agents should get it too. If so, add or extend a tool
+  and update table 4.9.1. A unit test checks that the table's tool names match `TOOL_SPECS`.
+- Wrap a tool's document changes in `editor.transaction()` so one call is exactly one undo step.
+- Tool text and errors are English (`tEn`, assumption A8). Return `{ok: true, …}` or throw `ToolError`.
+- Never return image data URLs, and don't add tools that delete pamphlets or templates (A9).
 
 ## Conventions
 
@@ -77,6 +89,9 @@ Rules (enforced by `tests/unit/architecture.spec.ts`):
 - e2e tests verify PDFs by parsing them with pdf-lib and reading the `PamphletLayout` info entry.
 - On the canvas, a selected element is covered by its selection frame: use `clickElement()`
   from `tests/e2e/helpers.ts`.
+- WebMCP e2e tests install a fake `document.modelContext` with `page.addInitScript` and call
+  tools through `window.__webmcp.call()` (see `tests/e2e/webmcp.spec.ts`). Unit tests call
+  `useWebMcpStore().call(name, args)` and must `stop()` the store afterwards.
 
 ## Deployment
 

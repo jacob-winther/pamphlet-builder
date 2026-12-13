@@ -10,6 +10,9 @@ Design foldable pamphlets in your browser and print them double-sided.
   - *Booklet printer*: reading-order pages for printers that impose, fold and staple themselves.
 - **Private:** everything is stored in your browser (IndexedDB). Import/export as JSON files.
 - **Languages:** English and Danish.
+- **AI agents (WebMCP):** in browsers that support [WebMCP](https://webmachinelearning.github.io/webmcp/), the page registers tools
+  (create, read, edit, export) so an AI agent in your browser can work on pamphlets in the open tab, with the same validation, undo and
+  confirmations as the UI. There is no server: the tools run in the page. An "AI tools" badge in the header shows when they are available.
 
 ## Getting started
 

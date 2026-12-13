@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 1.0 |
-| Status | Baseline |
+| Version | 1.1 |
+| Status | Baseline + WebMCP |
 | Owner | jacob-winther |
 | Last updated | 2026-12-13 |
 
@@ -35,6 +35,7 @@ reading order for printers with a booklet/fold finisher.
 | D9 | Language | English and Danish, switchable (vue-i18n). |
 | D10 | Hosting | Public GitHub repo `jacob-winther/pamphlet-builder`, CI on push/PR, GitHub Pages deploy from `main`. |
 | D11 | Framework | Vue 3 + TypeScript + Pinia, "smart stores, stupid components". |
+| D12 | AI agents | Support WebMCP: the page registers tools in the browser so an AI agent can create, read, edit and export pamphlets in the open tab. No server. |
 
 ### 1.2 Assumptions (defaults chosen without asking; change them here if they are wrong)
 
@@ -45,6 +46,8 @@ reading order for printers with a booklet/fold finisher.
 - A5: Orientation (portrait/landscape) is selectable for *flat* pamphlets only. All folded formats use portrait panels on a landscape sheet with vertical folds.
 - A6: Safe margin is 5 mm on every panel edge.
 - A7: The latest Chromium is the reference browser for automated tests. Firefox, Safari and Edge are supported on a best-effort basis.
+- A8: WebMCP tool names, descriptions and error messages are in English whatever the UI language, because they are read by AI agents, not shown to the user. Text an agent writes into a pamphlet is kept as given.
+- A9: Agents cannot upload images or delete pamphlets and templates through tools. These need a person at the keyboard.
 
 ## 2. Glossary
 
@@ -62,7 +65,7 @@ reading order for printers with a booklet/fold finisher.
 
 | ID | Requirement |
 |---|---|
-| REQ-ARC-01 | The app is a static single-page application built with Vue 3, TypeScript, Vite and Pinia, with no server component. |
+| REQ-ARC-01 | The app is a static single-page application built with Vue 3, TypeScript, Vite and Pinia, with no server component. This includes the WebMCP tools (4.9), which run in the page. |
 | REQ-ARC-02 | **Smart stores, stupid components.** Components in `src/components` get data only through props and report user intent only through emitted events. They do not import stores, services or the router. Views in `src/views` are thin containers: they read stores and pass props, and they map events to store actions. All business logic lives in Pinia stores (`src/stores`) and pure domain modules (`src/domain`). Side effects (IndexedDB, PDF, rasterising, downloads) live in `src/services`. |
 | REQ-ARC-03 | Routing uses hash history, so the build works from a GitHub Pages sub-path. |
 | REQ-ARC-04 | Every interactive control has an accessible name, and a stable `data-testid` where end-to-end tests need it. |
@@ -200,6 +203,37 @@ reading order for printers with a booklet/fold finisher.
 | Tri-fold letter | 2 (fold-in, narrow), 6, 1 | 3, 4, 5 (fold-in, narrow) |
 | Tri-fold Z | 1, 2, 3 | 6, 5, 4 |
 | Booklet, sheet *i* (0-based), n pages | n−2i, 1+2i | 2+2i, n−1−2i |
+
+### 4.9 AI agent tools (MCP, WebMCP)
+
+| ID | Requirement |
+|---|---|
+| REQ-MCP-01 | When the browser offers WebMCP (`document.modelContext`, or `navigator.modelContext` in earlier previews), the app registers the tools in table 4.9.1 when it starts. Each tool is registered with an `AbortSignal`, so it can be unregistered. When WebMCP is not offered, or registering fails, the app works as before and shows no error. |
+| REQ-MCP-02 | The header shows an "AI tools" badge when at least one tool is registered. Its tooltip gives the number of tools. Without WebMCP there is no badge. |
+| REQ-MCP-03 | Tool inputs follow the same rules as the UI: names as REQ-LIB-03, page count as REQ-LIB-04, element properties as REQ-EDT-13 and REQ-ELM-01..06, paper size, fold type and orientation as REQ-FMT-01/02, export options as REQ-EXP-01/04/05/06, table size as REQ-ELM-05. An invalid or missing input returns `{ok: false, error, fields?}` with English messages, and nothing changes. |
+| REQ-MCP-04 | Every tool returns a JSON object. Success is `{ok: true, …}`. Panels are numbered 1…n in reading order, as in REQ-FMT-03. Measurements are in mm and font sizes in pt. Image data is never returned: an image's `src` is replaced by `"[image]"`. |
+| REQ-MCP-05 | Changes made through tools go through the same stores as the UI. They show up in the open editor at once, are auto-saved (REQ-PER-01) and are undoable. Each tool call that changes the document is exactly one undo step. A call that fails leaves no undo step. |
+| REQ-MCP-06 | `create_pamphlet` and `open_pamphlet` open the pamphlet in the editor. Document tools (`get_pamphlet`, element tools, `set_panel_background`, `update_pamphlet`, `undo`, `redo`, `export_pdf`) need an open pamphlet. Without one they return an error naming `open_pamphlet`. Unknown pamphlet, template or element IDs, and panel numbers outside 1…n, return an error. |
+| REQ-MCP-07 | Safety: read-only tools carry `readOnlyHint: true`. There are no tools that delete pamphlets or templates (A9). Removing booklet pages with content asks the user for confirmation as in REQ-FMT-05. When the user cancels, the tool returns an error. Locked elements cannot be changed (REQ-EDT-11). |
+| REQ-MCP-08 | `export_pdf` exports the open pamphlet with the given options (defaults as REQ-EXP-01/04/05/06: manual, natural flip edge, fold marks on, 300 DPI) and downloads it as in REQ-EXP-10. It returns the file name and the number of PDF pages. |
+| REQ-MCP-09 | Tools can be called in any order and from any route. A tool never leaves the UI in a broken state: after an error the open editor and library stay usable. |
+
+**Table 4.9.1: WebMCP tools**
+
+| Tool | Read-only | Input | Effect / result |
+|---|---|---|---|
+| `list_pamphlets` | yes | none | All saved pamphlets, newest first: id, name, paperSize, foldType, orientation, pageCount, updatedAt (ISO 8601). |
+| `list_templates` | yes | `category?`, `foldType?` | Templates in the UI language: id, name, description, category, foldType, orientation, pageCount, builtIn. |
+| `create_pamphlet` | no | `name`, `paperSize?` (A4), `foldType?` (half), `orientation?` (portrait, flat only), `pageCount?` (8, booklet only), `templateId?` | Creates and opens the pamphlet. A template fixes fold type, orientation and page count (REQ-TPL-04). Returns the id and summary. |
+| `open_pamphlet` | no | `id` | Opens the pamphlet in the editor. Returns its summary. |
+| `get_pamphlet` | yes | none | The open pamphlet: summary, safe margin, active panel, selected element id, and every panel (number, label, width, height, background, elements with all properties). |
+| `add_element` | no | `panel`, `type` (text, rect, ellipse, line, qr, table), `properties?` | Adds the element (centred, as REQ-EDT-04), then applies the properties. Tables also take `rows` (array of string arrays, 1–30 × 1–10, all rows the same length). Shows that panel and selects the element. Returns the element. |
+| `update_element` | no | `id`, `properties` | Changes the element's properties (and `rows` for tables). Shows its panel and selects it. Returns the element. |
+| `delete_element` | no | `id` | Deletes the element. |
+| `set_panel_background` | no | `panel`, `color` | Sets the panel background (REQ-EDT-15). |
+| `update_pamphlet` | no | `name?`, `paperSize?`, `pageCount?` (booklet only); at least one | Rename (REQ-LIB-05), change paper size (REQ-FMT-04), change booklet page count (REQ-FMT-05). |
+| `undo` / `redo` | no | none | As REQ-EDT-12. Returns whether anything was undone or redone. |
+| `export_pdf` | no | `mode?`, `flipEdge?`, `dpi?`, `foldMarks?` | See REQ-MCP-08. |
 
 ## 5. Non-functional requirements
 

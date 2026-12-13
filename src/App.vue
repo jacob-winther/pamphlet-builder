@@ -7,10 +7,12 @@ import ToastList from '@/components/ToastList.vue'
 import { useDialogsStore } from '@/stores/dialogs'
 import { useNotificationsStore } from '@/stores/notifications'
 import { useSettingsStore } from '@/stores/settings'
+import { useWebMcpStore } from '@/stores/webmcp'
 
 const settings = useSettingsStore()
 const notifications = useNotificationsStore()
 const dialogs = useDialogsStore()
+const webmcp = useWebMcpStore()
 const { t, locale } = useI18n()
 
 watchEffect(() => {
@@ -21,7 +23,7 @@ const confirmMessage = computed(() => (dialogs.confirm ? t(dialogs.confirm.key, 
 </script>
 
 <template>
-  <AppHeader :locale="settings.locale" @set-locale="settings.setLocale($event)" />
+  <AppHeader :locale="settings.locale" :agent-tools="webmcp.registered.length" @set-locale="settings.setLocale($event)" />
   <RouterView />
   <ToastList :items="notifications.items" @dismiss="notifications.dismiss($event)" />
   <ConfirmDialog v-if="dialogs.confirm" :message="confirmMessage" :danger="dialogs.confirm.danger" @answer="dialogs.answer($event)" />

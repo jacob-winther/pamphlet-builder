@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { Locale } from '@/domain/types'
-defineProps<{ locale: Locale }>()
+defineProps<{ locale: Locale; /** Number of WebMCP tools registered (REQ-MCP-02). */ agentTools: number }>()
 const emit = defineEmits<{ 'set-locale': [locale: Locale] }>()
 const { t } = useI18n()
 </script>
@@ -15,6 +15,14 @@ const { t } = useI18n()
       <RouterLink to="/" data-testid="nav-library">{{ t('nav.library') }}</RouterLink>
       <RouterLink to="/templates" data-testid="nav-templates">{{ t('nav.templates') }}</RouterLink>
     </nav>
+    <span
+      v-if="agentTools > 0"
+      class="agent-badge"
+      data-testid="agent-tools"
+      role="status"
+      :title="t('agent.tooltip', { count: agentTools })"
+      :aria-label="t('agent.tooltip', { count: agentTools })"
+    ><span class="dot" aria-hidden="true" />{{ t('agent.badge') }}</span>
     <label class="lang">
       <span class="sr-only">{{ t('lang.label') }}</span>
       <select data-testid="language" :value="locale" @change="emit('set-locale', ($event.target as HTMLSelectElement).value as Locale)">
@@ -71,6 +79,24 @@ const { t } = useI18n()
 .nav a.router-link-exact-active {
   color: #fff;
   border-bottom-color: #e9c46a;
+}
+.agent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2f3d38;
+  border: 1px solid #46564f;
+  color: #cfdcd7;
+  font-size: 0.8rem;
+  cursor: help;
+}
+.agent-badge .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #6fb3a0;
 }
 .lang select {
   background: #2f3d38;

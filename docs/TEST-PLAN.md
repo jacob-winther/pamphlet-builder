@@ -165,6 +165,71 @@ n ∈ {8, 12, …, 64}, each panel appears exactly once, and facing pages on eac
 | Saved setting overrides browser | saved `da`, browser `en` | Danish |
 | Template created in `da` | Danish placeholder text; later switching to `en` does not translate it |
 
+### 2.13 WebMCP tools (REQ-MCP-*)
+
+Unit tests call the tools through the `webmcp` store with a fake `modelContext`. End-to-end
+tests install a fake `document.modelContext` with `page.addInitScript`. It records the registered
+tools, and the tests call `execute` the same way a browser agent would.
+
+**Availability (REQ-MCP-01/02)**
+
+| Class | Representative | Expected |
+|---|---|---|
+| V `document.modelContext` present | fake with `registerTool` | all 13 tools registered with a signal; badge shows "13" |
+| V only `navigator.modelContext` (older preview) | fake on navigator | tools registered |
+| V `registerTool` returns a promise (spec) / object with `unregister` (older preview) / undefined | each | registered; `stop()` aborts the signal and calls `unregister` when present |
+| I API missing | no `modelContext` | nothing registered, no badge, no error, app works |
+| I `modelContext` without `registerTool` | `{}` | treated as missing |
+| I `registerTool` throws for one tool | throws on `undo` | others registered; failed one left out of the count |
+| Start twice | `start()` called twice | tools registered once |
+
+**Document state (REQ-MCP-06)**
+
+| Class | Expected |
+|---|---|
+| No pamphlet open + document tool | `ok: false`, error mentions `open_pamphlet`; nothing changes |
+| Pamphlet open | tool works on it |
+| Unknown pamphlet / template / element id | `ok: false` |
+
+**Inputs (REQ-MCP-03): classes per input, reusing §2.1–2.10**
+
+| Input | Valid classes | Invalid classes |
+|---|---|---|
+| `name` | as §2.1 V1–V3 | §2.1 I1–I4, missing |
+| `paperSize` | `A4`, `A3`, omitted (A4) | `A5`, `7` |
+| `foldType` | the five fold types, omitted (half) | `gatefold` |
+| `orientation` | `portrait`, `landscape` (flat); omitted; ignored → portrait for folded types | `diagonal` |
+| `pageCount` | §2.3 V1 (8, 64) for booklets; omitted (8) | §2.3 I1–I4 (4, 68, 10, 8.5); given for a non-booklet in `update_pamphlet` |
+| `templateId` | built-in id, custom id | unknown id |
+| `panel` | integer 1 (min) and n (max) | **0**, **n + 1**, 1.5, `"1"` |
+| element `type` | text, rect, ellipse, line, qr, table | `image` (A9), `circle`, missing |
+| `properties` | any valid set from §2.4/§2.5/§2.7; omitted / `{}` on add | invalid value (fontSize **3.99**, colour `red`), unknown field, non-object; on update: empty `{}` |
+| table `rows` | 1×1, 30×10, same length rows | 0 rows, **31** rows, **11** columns, ragged rows, non-string cell |
+| locked element | `{locked: false}` only | any other property |
+| `update_pamphlet` | one or more of name / paperSize / pageCount | none given |
+| `mode` / `flipEdge` / `dpi` / `foldMarks` | §2.10 values, omitted (defaults) | `fold`, `top`, **200**, `"yes"` |
+
+**History and confirmation (REQ-MCP-05/07)**
+
+| Class | Expected |
+|---|---|
+| `add_element` with valid properties | one undo step removes the element |
+| `add_element` with an invalid property | no element added, no undo step |
+| `update_element` with several properties | one undo step |
+| `undo` with nothing to undo / `redo` with nothing to redo | `ok: true, changed: false` |
+| `update_pamphlet` removing booklet pages with content: confirm / cancel | pages removed / `ok: false`, unchanged |
+| Read-only tools | `readOnlyHint: true`; the others false |
+
+**Results (REQ-MCP-04/08)**
+
+| Class | Expected |
+|---|---|
+| `get_pamphlet` with an image element | `src` is `"[image]"` |
+| Panel numbering | first panel 1, labels as table 4.4.2 (English) |
+| `export_pdf` defaults on a half-fold | download `<name>.pdf`, 2 PDF pages, manual mode |
+| `export_pdf` finisher on an 8-page booklet | 8 PDF pages in reading order |
+| Changes visible in the UI | element added by a tool appears on the canvas; autosaved and still there after reload |
+
 ## 3. Traceability matrix
 
 | Requirement | Unit tests | End-to-end tests |
@@ -180,6 +245,7 @@ n ∈ {8, 12, …, 64}, each panel appears exactly once, and facing pages on eac
 | REQ-ELM-01..06 | `validation.spec.ts`, `stores/editor.spec.ts` | `elements.spec.ts` |
 | REQ-TPL-01..08 | `templates.spec.ts`, `stores/templates.spec.ts` | `templates.spec.ts` |
 | REQ-EXP-01..10 | `imposition.spec.ts`, `pdf.spec.ts`, `stores/exporter.spec.ts` | `pdf-export.spec.ts` |
+| REQ-MCP-01..09 | `services/modelContext.spec.ts`, `stores/webmcp.spec.ts`, `architecture.spec.ts` | `webmcp.spec.ts` |
 | REQ-NFR-02 | n/a | `pdf-export.spec.ts` (8-page A4 booklet at 300 DPI within the timeout) |
 | REQ-NFR-04 | CI workflow `.github/workflows/ci.yml` | |
 | REQ-NFR-05 | this matrix | |
