@@ -37,17 +37,17 @@ describe('REQ-FMT-01 paper sizes', () => {
   ])('isOrientation(%s) = %s', (v, ok) => expect(isOrientation(v)).toBe(ok))
 })
 
-describe('REQ-FMT-02 panel count and geometry (all 10 paper × fold classes)', () => {
+describe('REQ-FMT-02 panel count and geometry (all 12 paper × fold classes)', () => {
   const expected = {
-    A4: { flat: [210, 297], half: [148.5, 210], 'trifold-z': [99, 210], booklet: [148.5, 210] },
-    A3: { flat: [297, 420], half: [210, 297], 'trifold-z': [140, 297], booklet: [210, 297] },
+    A4: { flat: [210, 297], half: [148.5, 210], 'trifold-z': [99, 210], booklet: [148.5, 210], 'two-up': [148.5, 210] },
+    A3: { flat: [297, 420], half: [210, 297], 'trifold-z': [140, 297], booklet: [210, 297], 'two-up': [210, 297] },
   } as const
 
   for (const paper of PAPER_SIZES) {
     for (const fold of FOLD_TYPES) {
       test(`${paper} ${fold}`, () => {
         const n = panelCount(fold, 8)
-        expect(n).toBe({ flat: 2, half: 4, 'trifold-letter': 6, 'trifold-z': 6, booklet: 8 }[fold])
+        expect(n).toBe({ flat: 2, half: 4, 'trifold-letter': 6, 'trifold-z': 6, booklet: 8, 'two-up': 2 }[fold])
         const sheet = sheetSize(paper, fold, 'portrait')
         if (fold === 'trifold-letter') {
           const w = letterFoldWidths(paper)
@@ -75,6 +75,7 @@ describe('REQ-FMT-02 panel count and geometry (all 10 paper × fold classes)', (
     expect(sheetSize('A4', 'half', 'landscape')).toEqual({ width: 297, height: 210 })
     expect(sheetSize('A4', 'flat', 'portrait')).toEqual({ width: 210, height: 297 })
     expect(sheetSize('A4', 'flat', 'landscape')).toEqual({ width: 297, height: 210 })
+    expect(sheetSize('A4', 'two-up', 'portrait')).toEqual({ width: 297, height: 210 })
   })
 
   test.each([8, 12, 64])('booklet panel count follows page count %i', (n) => {
@@ -84,6 +85,7 @@ describe('REQ-FMT-02 panel count and geometry (all 10 paper × fold classes)', (
 
 describe('REQ-FMT-03 panel names in reading order', () => {
   test('flat', () => expect(panelLabels('flat', 2).map((l) => l.key)).toEqual(['panels.front', 'panels.back']))
+  test('2 per sheet', () => expect(panelLabels('two-up', 2).map((l) => l.key)).toEqual(['panels.front', 'panels.back']))
   test('half', () =>
     expect(panelLabels('half', 4).map((l) => l.key)).toEqual(['panels.cover', 'panels.insideLeft', 'panels.insideRight', 'panels.back']))
   test('letter', () =>

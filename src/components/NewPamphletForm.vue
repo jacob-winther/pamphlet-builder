@@ -68,7 +68,7 @@ const { t } = useI18n()
       <div class="folds">
         <label v-for="f in folds" :key="f" class="fold" :class="{ selected: draft.foldType === f }">
           <input type="radio" name="fold" :value="f" :data-testid="`fold-${f}`" :checked="draft.foldType === f" @change="emit('update', { foldType: f })" />
-          <span class="fold-icon" :class="`fi-${f}`" aria-hidden="true"><i v-for="n in { flat: 1, half: 2, 'trifold-letter': 3, 'trifold-z': 3, booklet: 2 }[f]" :key="n" /></span>
+          <span class="fold-icon" :class="`fi-${f}`" aria-hidden="true"><i v-for="n in { flat: 1, half: 2, 'trifold-letter': 3, 'trifold-z': 3, booklet: 2, 'two-up': 2 }[f]" :key="n" /></span>
           <span>
             <b>{{ t(`fold.${f}`) }}</b><br />
             <small class="muted">{{ t(`foldHelp.${f}`) }}</small>
@@ -160,6 +160,12 @@ fieldset {
 }
 .fi-flat i {
   width: 26px;
+}
+.fi-two-up {
+  gap: 4px;
+}
+.fi-two-up i {
+  width: 13px;
 }
 .fi-booklet i {
   width: 14px;

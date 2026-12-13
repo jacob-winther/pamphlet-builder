@@ -1,5 +1,6 @@
 export type PaperSize = 'A4' | 'A3'
-export type FoldType = 'flat' | 'half' | 'trifold-letter' | 'trifold-z' | 'booklet'
+/** `two-up`: two identical flat pamphlets side by side on one sheet, cut apart after printing (REQ-FMT-02). */
+export type FoldType = 'flat' | 'half' | 'trifold-letter' | 'trifold-z' | 'booklet' | 'two-up'
 export type Orientation = 'portrait' | 'landscape'
 export type Locale = 'en' | 'da'
 

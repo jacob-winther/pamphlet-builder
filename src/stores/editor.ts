@@ -493,8 +493,22 @@ export const useEditorStore = defineStore('editor', {
       return copy.id
     },
 
-    copySelected() {
-      if (this.selected) this.clipboard = JSON.parse(JSON.stringify(this.selected)) as PamphletElement
+    /** REQ-EDT-10. Returns whether an element was copied. */
+    copySelected(): boolean {
+      if (!this.selected) return false
+      this.clipboard = JSON.parse(JSON.stringify(this.selected)) as PamphletElement
+      return true
+    },
+
+    /**
+     * REQ-ELM-07, REQ-EDT-10: Ctrl/Cmd + V. An image on the system clipboard wins; otherwise the element
+     * copied in the editor is pasted. Returns whether anything was pasted.
+     */
+    async pasteFromClipboard(files: File[]): Promise<boolean> {
+      if (!this.pamphlet) return false
+      const image = files.find((f) => f.type.startsWith('image/'))
+      if (image) return (await this.addImage(image)) !== null
+      return this.paste() !== null
     },
 
     paste(): string | null {
@@ -626,8 +640,7 @@ export const useEditorStore = defineStore('editor', {
         if (k === 'z' && !e.shift) return this.undo(), true
         if ((k === 'z' && e.shift) || k === 'y') return this.redo(), true
         if (k === 'd') return this.duplicateSelected(), true
-        if (k === 'c') return this.copySelected(), Boolean(this.selected)
-        if (k === 'v') return Boolean(this.paste())
+        // Ctrl/Cmd + C / V are handled through the browser's copy and paste events (REQ-ELM-07).
         return false
       }
       const step = e.shift ? NUDGE_LARGE_MM : NUDGE_MM

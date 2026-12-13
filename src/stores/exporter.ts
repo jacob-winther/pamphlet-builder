@@ -62,7 +62,7 @@ export const useExporterStore = defineStore('exporter', {
       const p = useEditorStore().pamphlet
       if (!p) return []
       const paper = p.paperSize
-      const foldKey = { flat: 'flat', half: 'half', 'trifold-letter': 'trifoldLetter', 'trifold-z': 'trifoldZ', booklet: 'booklet' }[p.foldType]
+      const foldKey = { flat: 'flat', half: 'half', 'trifold-letter': 'trifoldLetter', 'trifold-z': 'trifoldZ', booklet: 'booklet', 'two-up': 'twoUp' }[p.foldType]
       const sheets = p.foldType === 'booklet' ? p.panels.length / 4 : 1
       if (this.readingOrder) {
         const ps = panelSize(p.paperSize, p.foldType, p.orientation, 0)
@@ -81,6 +81,7 @@ export const useExporterStore = defineStore('exporter', {
       ]
       if (s.mode === 'finisher' && p.foldType !== 'flat') list.push({ key: `instructions.finisherFold.${foldKey}` })
       list.push({ key: `instructions.fold.${foldKey}` })
+      if (p.foldType === 'two-up') list.push({ key: 'instructions.common.twoUpCopies' })
       return list
     },
   },

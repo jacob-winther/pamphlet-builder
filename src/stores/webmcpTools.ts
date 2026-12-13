@@ -232,7 +232,8 @@ export const TOOL_SPECS: ToolSpec[] = [
     title: 'Create pamphlet',
     description:
       'Create a pamphlet, blank or from a template, and open it in the editor. Fold types: flat (front and back), ' +
-      'half (4 panels), trifold-letter and trifold-z (6 panels), booklet (pageCount pages, multiple of 4, 8 to 64). ' +
+      'half (4 panels), trifold-letter and trifold-z (6 panels), booklet (pageCount pages, multiple of 4, 8 to 64), ' +
+      'two-up (front and back of a half-sheet pamphlet, printed twice per sheet and cut apart). ' +
       'Orientation applies to flat only.',
     inputSchema: {
       type: 'object',

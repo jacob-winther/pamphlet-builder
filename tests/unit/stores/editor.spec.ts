@@ -334,8 +334,8 @@ describe('REQ-EDT-05/09/10 commands', () => {
     const ed = await setup()
     const id = ed.addElement('text')!
     const orig = { ...ed.findElement(id)! }
-    ed.handleShortcut({ key: 'c', ctrl: true, shift: false, inInput: false })
-    ed.handleShortcut({ key: 'v', ctrl: true, shift: false, inInput: false })
+    expect(ed.copySelected()).toBe(true)
+    expect(await ed.pasteFromClipboard([])).toBe(true)
     expect(sel(ed)).toMatchObject({ x: orig.x + 5, y: orig.y + 5 })
     ed.selectPanel(3)
     ed.paste()
@@ -513,5 +513,76 @@ describe('REQ-ELM-05 table rows property', () => {
     expect(sel(ed)).toMatchObject({ rows: [['a', 'b']] })
     expect(ed.updateElement(id, { rows: [['a'], ['b', 'c']] })).toBe(false)
     expect(ed.fieldErrors.rows?.error).toBe('validation.tableRagged')
+  })
+})
+
+describe('REQ-ELM-07 paste image from the clipboard (ECP 2.14)', () => {
+  beforeEach(() => {
+    vi.spyOn(files, 'readAsDataUrl').mockResolvedValue('data:image/png;base64,AAAA')
+    vi.spyOn(files, 'measureImage').mockResolvedValue({ width: 200, height: 100 })
+  })
+  test.each([
+    ['PNG', 'image/png'],
+    ['JPEG', 'image/jpeg'],
+    ['WebP', 'image/webp'],
+    ['GIF', 'image/gif'],
+  ])('V %s → image added to the active panel, selected, one undo step', async (_, type) => {
+    const ed = await setup()
+    ed.selectPanel(2)
+    expect(await ed.pasteFromClipboard([file('image', type)])).toBe(true)
+    expect(ed.panels[2].elements).toHaveLength(1)
+    expect(sel(ed)).toMatchObject({ type: 'image', src: 'data:image/png;base64,AAAA' })
+    expect(sel(ed).width / sel(ed).height).toBeCloseTo(2, 1)
+    expect(ed.past).toHaveLength(1)
+  })
+  test('V exactly 10 MiB (max) accepted', async () => {
+    const ed = await setup()
+    const big = new File([new Uint8Array(10 * 1024 * 1024)], 'big.png', { type: 'image/png' })
+    expect(await ed.pasteFromClipboard([big])).toBe(true)
+  })
+  test('V several files: the image is used', async () => {
+    const ed = await setup()
+    expect(await ed.pasteFromClipboard([file('a.txt', 'text/plain'), file('b.png', 'image/png')])).toBe(true)
+    expect(sel(ed).type).toBe('image')
+  })
+  test('image wins over the editor clipboard', async () => {
+    const ed = await setup()
+    ed.addElement('rect')
+    ed.copySelected()
+    await ed.pasteFromClipboard([file('b.png', 'image/png')])
+    expect(sel(ed).type).toBe('image')
+  })
+  test.each([
+    ['SVG', file('a.svg', 'image/svg+xml'), 'validation.imageType'],
+    ['BMP', file('a.bmp', 'image/bmp'), 'validation.imageType'],
+    ['10 MiB + 1 B', new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }), 'validation.imageSize'],
+    ['empty', file('e.png', 'image/png', new Uint8Array(0)), 'validation.imageEmpty'],
+  ])('I %s → rejected with a message, nothing added', async (_, f, key) => {
+    const ed = await setup()
+    expect(await ed.pasteFromClipboard([f])).toBe(false)
+    expect(ed.panel!.elements).toHaveLength(0)
+    expect(useNotificationsStore().items.at(-1)?.key).toBe(key)
+  })
+  test('no image, element copied → element pasted', async () => {
+    const ed = await setup()
+    ed.addElement('ellipse')
+    ed.copySelected()
+    expect(await ed.pasteFromClipboard([file('a.txt', 'text/plain')])).toBe(true)
+    expect(ed.panel!.elements).toHaveLength(2)
+  })
+  test('no image, nothing copied → nothing happens', async () => {
+    const ed = await setup()
+    expect(await ed.pasteFromClipboard([])).toBe(false)
+    expect(ed.past).toHaveLength(0)
+  })
+  test('copy with nothing selected → false', async () => {
+    const ed = await setup()
+    expect(ed.copySelected()).toBe(false)
+  })
+  test('Ctrl/Cmd + C and V are left to the clipboard events', async () => {
+    const ed = await setup()
+    ed.addElement('text')
+    expect(ed.handleShortcut({ key: 'c', ctrl: true, shift: false, inInput: false })).toBe(false)
+    expect(ed.handleShortcut({ key: 'v', ctrl: true, shift: false, inInput: false })).toBe(false)
   })
 })

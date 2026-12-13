@@ -2,9 +2,10 @@
 
 Design foldable pamphlets in your browser and print them double-sided.
 
-- **Formats:** A4 and A3. Flat, half-fold, tri-fold (letter/roll and Z), and multi-sheet saddle-stitched booklets (8–64 pages).
-- **Editor:** free-form canvas with text (incl. lists), images, shapes, lines, QR codes and tables. Snapping, safe-area guides, layers, locking, undo/redo.
-- **Templates:** 16 built-in templates (business, events, restaurant, community, church) that work in A4 and A3, plus your own custom templates.
+- **Formats:** A4 and A3. Flat, half-fold, tri-fold (letter/roll and Z), multi-sheet saddle-stitched booklets (8–64 pages), and
+  *2 per sheet*: design one A5 pamphlet and get two copies on every A4 sheet, cut apart after printing.
+- **Editor:** free-form canvas with text (incl. lists), images, shapes, lines, QR codes and tables. Snapping, safe-area guides, layers, locking, undo/redo. Paste images straight from the clipboard with Ctrl/Cmd + V.
+- **Templates:** 18 built-in templates (business, events, restaurant, community, church) that work in A4 and A3, plus your own custom templates.
 - **Print-ready PDF:**
   - *Manual fold*: pages imposed on the sheets for any duplex printer, with fold marks and flip-edge handling.
   - *Booklet printer*: reading-order pages for printers that impose, fold and staple themselves.

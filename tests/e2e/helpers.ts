@@ -5,7 +5,7 @@ import { PDFDocument, PDFName, type PDFString } from 'pdf-lib'
 export interface CreateOptions {
   name?: string
   paper?: 'A4' | 'A3'
-  fold?: 'flat' | 'half' | 'trifold-letter' | 'trifold-z' | 'booklet'
+  fold?: 'flat' | 'half' | 'trifold-letter' | 'trifold-z' | 'booklet' | 'two-up'
   orientation?: 'portrait' | 'landscape'
   pages?: number
   template?: string

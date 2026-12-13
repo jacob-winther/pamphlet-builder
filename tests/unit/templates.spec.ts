@@ -5,8 +5,8 @@ import { validateColor, validateQrData } from '@/domain/validation'
 import { rotatedBounds } from '@/domain/geometry'
 
 describe('REQ-TPL-01 built-in template coverage', () => {
-  test('at least 15 templates with unique ids', () => {
-    expect(BUILT_IN_TEMPLATES.length).toBeGreaterThanOrEqual(15)
+  test('at least 17 templates with unique ids', () => {
+    expect(BUILT_IN_TEMPLATES.length).toBeGreaterThanOrEqual(17)
     expect(new Set(BUILT_IN_TEMPLATES.map((t) => t.id)).size).toBe(BUILT_IN_TEMPLATES.length)
   })
   test.each(['business', 'events', 'restaurant', 'community', 'church'])('category %s has ≥ 3 templates', (c) =>

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Version | 1.1 |
-| Status | Baseline + WebMCP |
+| Version | 1.2 |
+| Status | Baseline + WebMCP + 2-up + clipboard images |
 | Owner | jacob-winther |
 | Last updated | 2026-12-13 |
 
@@ -26,7 +26,7 @@ reading order for printers with a booklet/fold finisher.
 |---|---|---|
 | D1 | Storage | Browser only (IndexedDB) with JSON import/export. No backend, no accounts. |
 | D2 | Print output | PDF export. |
-| D3 | Fold types | Flat, half-fold, tri-fold letter (roll), tri-fold Z, multi-sheet booklet. |
+| D3 | Fold types | Flat, half-fold, tri-fold letter (roll), tri-fold Z, multi-sheet booklet, and *2 per sheet* (id `two-up`): two identical flat pamphlets printed side by side and cut apart (added in v1.2). |
 | D4 | Finisher printers | Two export modes: *Manual fold* (imposed) and *Booklet printer* (reading order + driver instructions). |
 | D5 | Editor | Free-form canvas (drag, resize, rotate, snap, layers). |
 | D6 | Elements | Text (incl. lists), images, shapes and lines, QR codes, tables. |
@@ -36,6 +36,7 @@ reading order for printers with a booklet/fold finisher.
 | D10 | Hosting | Public GitHub repo `jacob-winther/pamphlet-builder`, CI on push/PR, GitHub Pages deploy from `main`. |
 | D11 | Framework | Vue 3 + TypeScript + Pinia, "smart stores, stupid components". |
 | D12 | AI agents | Support WebMCP: the page registers tools in the browser so an AI agent can create, read, edit and export pamphlets in the open tab. No server. |
+| D13 | Clipboard images | An image copied to the system clipboard (from a browser, screenshot tool, image editor or file manager) can be pasted straight onto the active panel with Ctrl/Cmd + V. |
 
 ### 1.2 Assumptions (defaults chosen without asking; change them here if they are wrong)
 
@@ -43,11 +44,12 @@ reading order for printers with a booklet/fold finisher.
 - A2: Fonts are web-safe system font stacks, so no fonts are downloaded.
 - A3: The PDF is raster-based: each panel is rendered to an image at the chosen DPI, which keeps the PDF identical to the editor. Fold marks are vector.
 - A4: Fold type and orientation are fixed when a pamphlet is created. To change them, create a new pamphlet. Paper size and booklet page count can be changed later.
-- A5: Orientation (portrait/landscape) is selectable for *flat* pamphlets only. All folded formats use portrait panels on a landscape sheet with vertical folds.
+- A5: Orientation (portrait/landscape) is selectable for *flat* pamphlets only. All folded formats, and *2 per sheet*, use portrait panels on a landscape sheet with vertical folds or cut lines.
 - A6: Safe margin is 5 mm on every panel edge.
 - A7: The latest Chromium is the reference browser for automated tests. Firefox, Safari and Edge are supported on a best-effort basis.
 - A8: WebMCP tool names, descriptions and error messages are in English whatever the UI language, because they are read by AI agents, not shown to the user. Text an agent writes into a pamphlet is kept as given.
 - A9: Agents cannot upload images or delete pamphlets and templates through tools. These need a person at the keyboard.
+- A10: *2 per sheet* has portrait halves only (A4 sheet → two A5 pamphlets, A3 sheet → two A4 pamphlets). The sheet is cut along the middle; the cut line is marked with the fold marks.
 
 ## 2. Glossary
 
@@ -123,6 +125,7 @@ reading order for printers with a booklet/fold finisher.
 | Tri-fold letter | landscape | 6 | Two "full" panels per side of W = (L + 2)/3, and one fold-in panel of W − 2 mm (A4: 99.67 / 97.67) |
 | Tri-fold Z | landscape | 6 | L/3 × S (A4 → 99 × 210) |
 | Booklet (n pages) | landscape | n (8–64, step 4) | L/2 × S |
+| 2 per sheet | landscape | 2 (front, back) | L/2 × S (A4 → 148.5 × 210 = A5; A3 → 210 × 297 = A4) |
 
 **Table 4.4.2: panel names in reading order**
 
@@ -133,6 +136,7 @@ reading order for printers with a booklet/fold finisher.
 | Tri-fold letter | Cover, Inside flap, Inside left, Inside middle, Inside right, Back |
 | Tri-fold Z | Cover, Panel 2, Panel 3, Panel 4, Panel 5, Back |
 | Booklet | Cover, Page 2 … Page n−1, Back |
+| 2 per sheet | Front, Back |
 
 ### 4.5 Editor (EDT)
 
@@ -147,7 +151,7 @@ reading order for printers with a booklet/fold finisher.
 | REQ-EDT-07 | Elements resize with 8 handles (4 corners, 4 edges); the opposite edge or corner stays fixed. Minimum size is 2 mm in each dimension (lines: 2 mm long, 1 mm thick). QR codes always stay square. Shift + corner drag keeps the aspect ratio. |
 | REQ-EDT-08 | Elements rotate with a rotation handle (Shift snaps to 15°) or a numeric field. Rotation is normalised to the range [0, 360). |
 | REQ-EDT-09 | Layer commands: bring forward, send backward, bring to front, send to back. |
-| REQ-EDT-10 | Delete (Delete/Backspace key or button), duplicate (Ctrl/Cmd + D: copy offset by +5 mm, +5 mm) and copy/paste (Ctrl/Cmd + C / V), also between panels. |
+| REQ-EDT-10 | Delete (Delete/Backspace key or button), duplicate (Ctrl/Cmd + D: copy offset by +5 mm, +5 mm) and copy/paste (Ctrl/Cmd + C / V), also between panels. Ctrl/Cmd + V prefers an image on the system clipboard (REQ-ELM-07). |
 | REQ-EDT-11 | An element can be locked. A locked element cannot be moved, resized, rotated or deleted until it is unlocked; its properties are read-only except the lock toggle. |
 | REQ-EDT-12 | Undo/redo of every document change, up to 50 steps (Ctrl/Cmd + Z, Ctrl/Cmd + Shift + Z or Ctrl + Y, and toolbar buttons). One drag, resize or rotate gesture is one step. A new change after an undo clears the redo stack. |
 | REQ-EDT-13 | The properties panel edits position (x, y), size (w, h) in mm, rotation, and the type-specific properties (4.6). Invalid input shows an inline error and leaves the document unchanged. |
@@ -165,12 +169,13 @@ reading order for printers with a booklet/fold finisher.
 | REQ-ELM-04 | **QR code:** data (1 character up to the capacity of the chosen error-correction level), error correction L/M/Q/H, foreground and background colour. Empty or over-capacity data is rejected with a message. |
 | REQ-ELM-05 | **Table:** 1–30 rows and 1–10 columns, editable cells, header-row toggle, font family, font size 4–200 pt, text colour, border colour, header background. Add/remove row/column respecting the bounds. |
 | REQ-ELM-06 | Colours are 6-digit hex (`#rrggbb`). Other values are rejected. |
+| REQ-ELM-07 | **Paste image from the clipboard:** Ctrl/Cmd + V in the editor, with focus outside text fields and an image on the system clipboard, adds that image to the active panel as an upload does (REQ-ELM-02: same types and size limit and messages; sized to its aspect ratio, centred, selected, one undo step). With no image on the clipboard, Ctrl/Cmd + V pastes the element copied in the editor (REQ-EDT-10). Copying an element in the editor (Ctrl/Cmd + C) replaces the system clipboard, so Ctrl/Cmd + V always pastes the most recently copied thing. |
 
 ### 4.7 Templates (TPL)
 
 | ID | Requirement |
 |---|---|
-| REQ-TPL-01 | At least 15 built-in templates ship in the categories Business, Events, Restaurant, Community and Church. Every fold type is covered by at least two templates, and every category by at least three. |
+| REQ-TPL-01 | At least 17 built-in templates ship in the categories Business, Events, Restaurant, Community and Church. Every fold type is covered by at least two templates, and every category by at least three. |
 | REQ-TPL-02 | Every built-in template can be created in both A4 and A3. Its layout is defined relative to panel size, so it fits either. |
 | REQ-TPL-03 | The template gallery shows every template with a preview, name, category and fold type. It can be filtered by category (including "My templates") and fold type. |
 | REQ-TPL-04 | Creating from a template fixes fold type, orientation and (booklets) page count to the template's values. Paper size and name are chosen by the user. |
@@ -185,11 +190,11 @@ reading order for printers with a booklet/fold finisher.
 |---|---|
 | REQ-EXP-01 | The export dialog offers two modes: **Manual fold** (imposed sheets for any duplex printer) and **Booklet printer** (for printers with a finisher). |
 | REQ-EXP-02 | **Manual fold imposition** (sheet sides as seen from the front of each side, left to right): see table 4.8.1. Output page size = sheet size. Page order: sheet 1 front, sheet 1 back, sheet 2 front, … |
-| REQ-EXP-03 | **Booklet printer mode:** for half-fold and booklet, the PDF has one page per panel, at panel size, in reading order 1…n. The printer driver's booklet function does the imposition. For flat and tri-fold types the output is the same as Manual fold (finishers fold imposed sheets). |
+| REQ-EXP-03 | **Booklet printer mode:** for half-fold and booklet, the PDF has one page per panel, at panel size, in reading order 1…n. The printer driver's booklet function does the imposition. For flat, tri-fold and 2 per sheet the output is the same as Manual fold (finishers fold imposed sheets; 2 per sheet needs no folding). |
 | REQ-EXP-04 | **Duplex flip edge** (Manual fold mode): *short* or *long*. Default: short edge for landscape sheets, long edge for portrait sheets. When the chosen edge differs from the natural edge of the sheet orientation (landscape → short, portrait → long), every back side is rotated 180° (positions mirrored, panels upside down) so it prints the right way up. |
-| REQ-EXP-05 | **Fold marks** (Manual fold mode, fold types with folds; default on): 4 mm vector tick marks at the top and bottom edge of each fold line on every sheet side. |
+| REQ-EXP-05 | **Fold marks** (Manual fold mode, fold types with folds; default on): 4 mm vector tick marks at the top and bottom edge of each fold line on every sheet side. For *2 per sheet* the marks show the cut line in the middle. |
 | REQ-EXP-06 | Resolution: 150 or 300 DPI (default 300). |
-| REQ-EXP-07 | The dialog shows a schematic preview of every output page, with panel names in their positions, and printing instructions for the chosen mode and fold type (duplex setting, flip edge, booklet or fold setting on the printer, and how to fold by hand). |
+| REQ-EXP-07 | The dialog shows a schematic preview of every output page, with panel names in their positions, and printing instructions for the chosen mode and fold type (duplex setting, flip edge, booklet or fold setting on the printer, and how to fold by hand). For *2 per sheet* the instructions say to cut each sheet in half, and that each sheet gives two pamphlets, so half as many copies are needed. |
 | REQ-EXP-08 | PDF metadata: Title = pamphlet name, Creator = "Pamphlet Builder", and a custom info entry `PamphletLayout` holding JSON `{mode, foldType, paperSize, flipEdge, pages: [{side, sheet, width, height, slots: [{panel, x, y, width, height, rotated}]}]}` (mm, panel = 1-based reading-order index). |
 | REQ-EXP-09 | Export shows progress (panels rendered / total). Failures show an error notification, and the dialog stays open. |
 | REQ-EXP-10 | The downloaded file name is the pamphlet name with characters outside `[A-Za-z0-9 _-æøåÆØÅ]` replaced by `_`, plus `.pdf`. |
@@ -203,6 +208,7 @@ reading order for printers with a booklet/fold finisher.
 | Tri-fold letter | 2 (fold-in, narrow), 6, 1 | 3, 4, 5 (fold-in, narrow) |
 | Tri-fold Z | 1, 2, 3 | 6, 5, 4 |
 | Booklet, sheet *i* (0-based), n pages | n−2i, 1+2i | 2+2i, n−1−2i |
+| 2 per sheet | 1, 1 (two copies) | 2, 2 (two copies) |
 
 ### 4.9 AI agent tools (MCP, WebMCP)
 

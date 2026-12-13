@@ -11,6 +11,8 @@ test.describe('REQ-EXP-02 manual fold imposition per fold type', () => {
     { fold: 'trifold-letter', paper: 'A3', pages: 2, size: [420, 297], order: [[2, 6, 1], [3, 4, 5]] },
     { fold: 'trifold-z', paper: 'A4', pages: 2, size: [297, 210], order: [[1, 2, 3], [6, 5, 4]] },
     { fold: 'booklet', paper: 'A4', pages: 4, size: [297, 210], order: [[8, 1], [2, 7], [6, 3], [4, 5]] },
+    { fold: 'two-up', paper: 'A4', pages: 2, size: [297, 210], order: [[1, 1], [2, 2]] },
+    { fold: 'two-up', paper: 'A3', pages: 2, size: [420, 297], order: [[1, 1], [2, 2]] },
   ] as const
   for (const c of cases) {
     test(`${c.fold} ${c.paper}`, async ({ page }) => {
@@ -112,5 +114,30 @@ test.describe('REQ-NFR-02 performance', () => {
     const { doc } = await exportPdf(page, { dpi: 300 })
     expect(doc.getPageCount()).toBe(4)
     expect(Date.now() - start).toBeLessThan(30_000)
+  })
+})
+
+test.describe('REQ-FMT-02 REQ-EXP-05/07 2 per sheet (two-up)', () => {
+  test('A5 panels, two copies per A4 sheet with a cut mark line, cut instructions', async ({ page }) => {
+    await createPamphlet(page, { fold: 'two-up', name: 'Two up' })
+    await expect(page.getByTestId('doc-format')).toHaveText('2 per sheet (cut)')
+    await expect(page.getByTestId('panel-tab-1')).toBeVisible()
+    await expect(page.getByTestId('panel-tab-2')).toHaveCount(0)
+    await page.getByTestId('open-export').click()
+    await expect(page.getByTestId('preview-page')).toHaveCount(2)
+    await expect(page.getByTestId('preview-page').first().getByTestId('preview-slot')).toHaveText(['Front', 'Front'])
+    await expect(page.getByTestId('instructions')).toContainText('cut along the fold')
+    await expect(page.getByTestId('instructions')).toContainText('print 25 copies')
+    await expect(page.getByTestId('fold-marks')).toBeChecked()
+  })
+  test('long edge rotates both copies on the back', async ({ page }) => {
+    await createPamphlet(page, { fold: 'two-up' })
+    const { layout } = await exportPdf(page, { mode: 'manual', flip: 'long' })
+    expect(layout.foldType).toBe('two-up')
+    const back = layout.pages[1]
+    expect(back.slots.map((s: any) => [s.panel, s.rotated, Math.round(s.width * 10) / 10])).toEqual([
+      [2, true, 148.5],
+      [2, true, 148.5],
+    ])
   })
 })

@@ -14,12 +14,14 @@ import type { PaperSize } from '@/domain/types'
 import { useEditorStore } from '@/stores/editor'
 import { DPI_OPTIONS, useExporterStore } from '@/stores/exporter'
 import { useLibraryStore } from '@/stores/library'
+import { useDialogsStore } from '@/stores/dialogs'
 import { useTemplatesStore } from '@/stores/templates'
 
 const editor = useEditorStore()
 const exporter = useExporterStore()
 const library = useLibraryStore()
 const templates = useTemplatesStore()
+const dialogs = useDialogsStore()
 const route = useRoute()
 const { t } = useI18n()
 
@@ -35,9 +37,13 @@ onMounted(() => {
   void load()
   void templates.load()
   window.addEventListener('keydown', onKey)
+  window.addEventListener('copy', onCopy)
+  window.addEventListener('paste', onPaste)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('copy', onCopy)
+  window.removeEventListener('paste', onPaste)
   void editor.close()
 })
 watch(() => route.params.id, load)
@@ -49,11 +55,34 @@ watch(
   },
 )
 
+const isEditable = (t: EventTarget | null) => {
+  const el = t as HTMLElement | null
+  return !!el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable)
+}
+const modalOpen = () => exporter.open || !!templates.saveDialog || !!dialogs.confirm
+
 function onKey(e: KeyboardEvent) {
   if (exporter.open || templates.saveDialog) return
-  const tgt = e.target as HTMLElement | null
-  const inInput = !!tgt && (['INPUT', 'TEXTAREA', 'SELECT'].includes(tgt.tagName) || tgt.isContentEditable)
-  if (editor.handleShortcut({ key: e.key, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, inInput })) e.preventDefault()
+  if (editor.handleShortcut({ key: e.key, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, inInput: isEditable(e.target) })) e.preventDefault()
+}
+
+/** REQ-EDT-10/ELM-07: copying an element replaces the system clipboard, so the newest copy is pasted. */
+function onCopy(e: ClipboardEvent) {
+  if (modalOpen() || isEditable(e.target) || !editor.selected) return
+  const el = editor.selected
+  if (!editor.copySelected()) return
+  e.clipboardData?.setData('text/plain', el.type === 'text' ? el.text : '')
+  e.preventDefault()
+}
+
+/** REQ-ELM-07: paste an image from the system clipboard, or else the element copied in the editor. */
+function onPaste(e: ClipboardEvent) {
+  if (modalOpen() || isEditable(e.target) || !e.clipboardData) return
+  const files = [...e.clipboardData.items].filter((i) => i.kind === 'file').map((i) => i.getAsFile()).filter((f): f is File => !!f)
+  if (files.length === 0) files.push(...e.clipboardData.files)
+  if (!files.some((f) => f.type.startsWith('image/')) && !editor.clipboard) return
+  e.preventDefault()
+  void editor.pasteFromClipboard(files)
 }
 
 const labelText = (i: number) => {

@@ -134,3 +134,30 @@ describe('REQ-EXP-04 duplex flip edge', () => {
 describe('sheetSideOrder', () => {
   test('booklet sheets = n/4', () => expect(sheetSideOrder('booklet', 16)).toHaveLength(4))
 })
+
+describe('REQ-EXP-02/03/04/05 2 per sheet (two-up, ECP 2.10)', () => {
+  test('front = panel 1 twice, back = panel 2 twice', () => expect(order(base({ foldType: 'two-up' }))).toEqual([[1, 1], [2, 2]]))
+  test.each([
+    ['A4', 297, 210, 148.5],
+    ['A3', 420, 297, 210],
+  ] as const)('%s: landscape sheet, two half-sheet copies, cut line in the middle', (paperSize, w, h, half) => {
+    const pages = impose(base({ foldType: 'two-up', paperSize }))
+    expect(pages).toHaveLength(2)
+    for (const pg of pages) {
+      expect([pg.width, pg.height]).toEqual([w, h])
+      expect(pg.slots.map((s) => [s.x, s.width, s.height])).toEqual([
+        [0, half, h],
+        [half, half, h],
+      ])
+      expect(pg.foldLines).toEqual([half])
+    }
+  })
+  test('natural flip edge is short; long edge rotates both back copies', () => {
+    expect(naturalFlipEdge('two-up', 'portrait')).toBe('short')
+    const back = impose(base({ foldType: 'two-up', flipEdge: 'long' }))[1]
+    expect(back.slots.every((s) => s.rotated && s.panelIndex === 1)).toBe(true)
+    expect(back.foldLines).toEqual([148.5])
+  })
+  test('finisher mode is the same as manual', () =>
+    expect(impose(base({ foldType: 'two-up', mode: 'finisher' }))).toEqual(impose(base({ foldType: 'two-up' }))))
+})

@@ -135,6 +135,21 @@ describe('REQ-EXP-07 instructions', () => {
     expect(keys).toContain('instructions.finisherFold.trifoldZ')
     expect(keys).toContain('instructions.common.flipLong')
   })
+  test('2 per sheet: cut instructions and half the copies', async () => {
+    const ex = await open('two-up')
+    expect(ex.readingOrder).toBe(false)
+    expect(ex.hasFolds).toBe(true)
+    expect(ex.instructions.map((i) => i.key)).toEqual([
+      'instructions.common.paper',
+      'instructions.common.duplex',
+      'instructions.common.flipShort',
+      'instructions.common.actualSize',
+      'instructions.fold.twoUp',
+      'instructions.common.twoUpCopies',
+    ])
+    ex.setOptions({ mode: 'finisher' })
+    expect(ex.instructions.map((i) => i.key)).toContain('instructions.finisherFold.twoUp')
+  })
   test('finisher booklet → booklet driver instructions', async () => {
     const ex = await open('booklet', { pages: 16 })
     ex.setOptions({ mode: 'finisher' })

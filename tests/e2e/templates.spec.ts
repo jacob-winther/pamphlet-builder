@@ -57,7 +57,7 @@ test.describe('REQ-TPL-02/04 create from a template', () => {
     await expect(page.getByTestId('canvas')).toContainText('The Copper Pot')
   })
 
-  for (const id of ['business-pricelist-flat', 'events-wedding-booklet', 'community-association-z', 'church-service-half']) {
+  for (const id of ['business-pricelist-flat', 'events-wedding-booklet', 'community-association-z', 'church-service-half', 'church-weekly-twoup', 'events-party-twoup']) {
     test(`${id} creates in A4 with content on the cover`, async ({ page }) => {
       await createPamphlet(page, { template: id, paper: 'A4' })
       expect(await canvasElements(page).count()).toBeGreaterThan(0)

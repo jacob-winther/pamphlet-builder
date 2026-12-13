@@ -1,5 +1,5 @@
 import type { FoldType, Locale, Orientation, Panel, Size, TemplateCategory } from '@/domain/types'
-import { article, contact, cover, flyer, list, panel, quote, tablePanel, text, image, shape, type Palette } from './helpers'
+import { article, contact, cover, flyer, list, panel, qr, quote, table, tablePanel, text, image, shape, type Palette } from './helpers'
 
 export type TemplateText = Record<string, string> & { name: string; description: string }
 
@@ -149,6 +149,34 @@ export const BUILT_IN_TEMPLATES: BuiltInTemplate[] = [
   },
 
   /* ------------------------------- Events ------------------------------- */
+  {
+    id: 'events-party-twoup',
+    category: 'events',
+    foldType: 'two-up',
+    orientation: 'portrait',
+    pageCount: 2,
+    palette: P.sky,
+    text: {
+      en: {
+        name: 'Party invitation (2 per sheet)',
+        description: 'A5 invitation printed twice on each A4 sheet: details and RSVP code on the front, the plan for the day on the back.',
+        kicker: 'You are invited', title: 'Summer party', body: 'Join us for food, games and music in the garden. Bring the whole family!',
+        details: 'Saturday 26 June 2027\n15:00 · The Community Garden',
+        planH: 'The plan', plan: '15:00 Welcome drinks\n16:00 Games for kids and grown-ups\n18:00 Barbecue\n20:00 Live music',
+      },
+      da: {
+        name: 'Festinvitation (2 pr. ark)',
+        description: 'A5-invitation, der printes to gange på hvert A4-ark: detaljer og QR-kode til tilmelding på forsiden, dagens program på bagsiden.',
+        kicker: 'Du er inviteret', title: 'Sommerfest', body: 'Kom og vær med til mad, leg og musik i haven. Tag hele familien med!',
+        details: 'Lørdag d. 26. juni 2027\nKl. 15.00 · Fælleshaven',
+        planH: 'Programmet', plan: '15.00 Velkomstdrink\n16.00 Leg for store og små\n18.00 Grill\n20.00 Levende musik',
+      },
+    },
+    build: (s, t, p) => [
+      flyer(s[0], p, { kicker: t.kicker, title: t.title, body: t.body, details: t.details, qrData: QR }),
+      list(s[1], p, { heading: t.planH, items: t.plan, bg: p.light }),
+    ],
+  },
   {
     id: 'events-festival-flat',
     category: 'events',
@@ -579,6 +607,48 @@ export const BUILT_IN_TEMPLATES: BuiltInTemplate[] = [
     build: (s, t, p) => [
       flyer(s[0], p, { kicker: t.kicker, title: t.title, body: t.body, details: t.details, qrData: QR }),
       list(s[1], p, { heading: t.progH, items: t.prog, numbered: true, bg: p.light }),
+    ],
+  },
+  {
+    id: 'church-weekly-twoup',
+    category: 'church',
+    foldType: 'two-up',
+    orientation: 'portrait',
+    pageCount: 2,
+    palette: P.chapel,
+    text: {
+      en: {
+        name: 'Weekly notice (2 per sheet)',
+        description: 'A5 church notice printed twice on each A4 sheet: this week’s services on the front, news and contact on the back.',
+        title: 'This week', subtitle: 'St. Mary’s Church', welcome: 'Everyone is welcome.',
+        servicesH: 'Services', newsH: 'News', news: 'Choir rehearsal moves to Thursday 19:00.\nCoffee after Sunday service.\nThe church office is closed on Friday.',
+        contactH: 'Contact', contact: 'Parish office: +45 12 34 56 78\noffice@example.com',
+      },
+      da: {
+        name: 'Ugeseddel (2 pr. ark)',
+        description: 'A5-ugeseddel, der printes to gange på hvert A4-ark: ugens gudstjenester på forsiden, nyt og kontakt på bagsiden.',
+        title: 'Denne uge', subtitle: 'Vor Frue Kirke', welcome: 'Alle er velkomne.',
+        servicesH: 'Gudstjenester', newsH: 'Nyt', news: 'Korprøven flytter til torsdag kl. 19.00.\nKirkekaffe efter søndagens gudstjeneste.\nKirkekontoret har lukket fredag.',
+        contactH: 'Kontakt', contact: 'Kirkekontoret: +45 12 34 56 78\nkontor@example.com',
+      },
+    },
+    build: (s, t, p) => [
+      panel('#ffffff', [
+        shape(s[0], [0, 0, 1, 0.22], { fill: p.primary }),
+        text(s[0], [0.08, 0.05, 0.84, 0.09], t.title, { size: 26, bold: true, color: '#ffffff', fontFamily: p.heading }),
+        text(s[0], [0.08, 0.14, 0.84, 0.05], t.subtitle, { size: 11, color: p.light, fontFamily: p.body }),
+        text(s[0], [0.08, 0.27, 0.84, 0.06], t.servicesH, { size: 15, bold: true, color: p.primary, fontFamily: p.heading }),
+        { ...table(s[0], [0.08, 0.35, 0.84, 0.4], [['When / Hvornår', 'What / Hvad'], ['Sun / Søn 10:30', 'Mass / Højmesse'], ['Tue / Tir 17:00', 'Evensong / Aftensang'], ['Thu / Tor 09:00', 'Morning prayer / Morgenbøn'], ['Sun / Søn 16:00', 'Family service / Familiegudstjeneste']], p) },
+        shape(s[0], [0.08, 0.8, 0.84, 0.008], { fill: p.accent }),
+        text(s[0], [0.08, 0.83, 0.84, 0.08], t.welcome, { size: 12, italic: true, align: 'center', color: p.primary, fontFamily: p.heading }),
+      ]),
+      panel(p.light, [
+        text(s[1], [0.08, 0.06, 0.84, 0.07], t.newsH, { size: 16, bold: true, color: p.primary, fontFamily: p.heading }),
+        text(s[1], [0.08, 0.15, 0.84, 0.36], t.news, { size: 10.5, listStyle: 'bullet', lineHeight: 1.6, color: p.text, fontFamily: p.body }),
+        text(s[1], [0.08, 0.56, 0.84, 0.07], t.contactH, { size: 14, bold: true, color: p.primary, fontFamily: p.heading }),
+        text(s[1], [0.08, 0.64, 0.5, 0.16], t.contact, { size: 10, lineHeight: 1.5, color: p.text, fontFamily: p.body }),
+        qr(s[1], 0.64, 0.62, 0.28, QR),
+      ]),
     ],
   },
   {

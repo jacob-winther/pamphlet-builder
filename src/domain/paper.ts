@@ -1,7 +1,7 @@
 import type { FoldType, Orientation, PaperSize, Size } from './types'
 
 export const PAPER_SIZES: readonly PaperSize[] = ['A4', 'A3']
-export const FOLD_TYPES: readonly FoldType[] = ['flat', 'half', 'trifold-letter', 'trifold-z', 'booklet']
+export const FOLD_TYPES: readonly FoldType[] = ['flat', 'half', 'trifold-letter', 'trifold-z', 'booklet', 'two-up']
 
 /** Portrait dimensions in mm (REQ-FMT-01). */
 export const PAPER_MM: Record<PaperSize, Size> = {
@@ -43,6 +43,7 @@ export function sheetSize(paper: PaperSize, fold: FoldType, orientation: Orienta
 export function panelCount(fold: FoldType, pageCount = BOOKLET_DEFAULT_PAGES): number {
   switch (fold) {
     case 'flat':
+    case 'two-up':
       return 2
     case 'half':
       return 4
@@ -73,6 +74,7 @@ export function panelSize(paper: PaperSize, fold: FoldType, orientation: Orienta
       return sheetSize(paper, fold, orientation)
     case 'half':
     case 'booklet':
+    case 'two-up':
       return { width: L / 2, height: S }
     case 'trifold-z':
       return { width: L / 3, height: S }
@@ -92,6 +94,7 @@ export type PanelLabel = { key: string; params?: Record<string, number> }
 export function panelLabels(fold: FoldType, count: number): PanelLabel[] {
   switch (fold) {
     case 'flat':
+    case 'two-up':
       return [{ key: 'panels.front' }, { key: 'panels.back' }]
     case 'half':
       return ['cover', 'insideLeft', 'insideRight', 'back'].map((k) => ({ key: `panels.${k}` }))

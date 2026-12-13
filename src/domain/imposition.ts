@@ -51,6 +51,9 @@ export function sheetSideOrder(fold: FoldType, count: number): Array<{ front: nu
   switch (fold) {
     case 'flat':
       return [{ front: [0], back: [1] }]
+    case 'two-up':
+      // Two copies of the same pamphlet; the "fold line" between them is the cut line.
+      return [{ front: [0, 0], back: [1, 1] }]
     case 'half':
       return [{ front: [3, 0], back: [1, 2] }]
     case 'trifold-letter':

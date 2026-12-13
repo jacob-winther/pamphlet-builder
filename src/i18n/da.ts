@@ -15,13 +15,14 @@ const da: typeof en = {
     browseTemplates: 'Se skabeloner', open: 'Åbn {name}', panelCount: '{n} sider', updated: 'Ændret {date}',
     copyPrefix: 'Kopi af',
   },
-  fold: { flat: 'Enkeltark', half: 'Foldet på midten', 'trifold-letter': 'Trefløjet (rulle)', 'trifold-z': 'Trefløjet (Z)', booklet: 'Hæfte' },
+  fold: { flat: 'Enkeltark', half: 'Foldet på midten', 'trifold-letter': 'Trefløjet (rulle)', 'trifold-z': 'Trefløjet (Z)', booklet: 'Hæfte', 'two-up': '2 pr. ark (skæres)' },
   foldHelp: {
     flat: 'Ét ark, for- og bagside',
     half: 'Foldet én gang: 4 sider',
     'trifold-letter': 'Rullet i tre: 6 sider',
     'trifold-z': 'Zigzag i tre: 6 sider',
     booklet: 'Indlagte, hæftede ark: 8–64 sider',
+    'two-up': 'To kopier pr. ark, skåret over: for- og bagside',
   },
   orientation: { portrait: 'Stående', landscape: 'Liggende' },
   newPamphlet: {
@@ -91,6 +92,7 @@ const da: typeof en = {
       flipShort: 'Vælg “Vend på kort kant” i printerdialogen.',
       flipLong: 'Vælg “Vend på lang kant” i printerdialogen.',
       actualSize: 'Print i 100 % / “Faktisk størrelse”. Slå “Tilpas til side” fra.',
+      twoUpCopies: 'Hvert ark giver 2 foldere: til 50 foldere skal du printe 25 kopier.',
     },
     finisher: {
       pages: 'PDF’en indeholder {count} sider på {w} × {h} mm i læserækkefølge.',
@@ -102,6 +104,7 @@ const da: typeof en = {
       trifoldLetter: 'Vælg “Brevfals” / “Rullefals” / “C-fals” i efterbehandlingen.',
       trifoldZ: 'Vælg “Z-fals” i efterbehandlingen.',
       booklet: 'Vælg “Ryghæftning” / “Hæftefals” i efterbehandlingen.',
+      twoUp: 'Slå falsning og hæftning fra i efterbehandlingen. Kan din printer skære, så vælg et snit på midten.',
     },
     fold: {
       flat: 'Ingen foldning nødvendig.',
@@ -109,6 +112,7 @@ const da: typeof en = {
       trifoldLetter: 'Læg arket med forsiden nedad. Fold først den smalle flap ind, og fold derefter forsidepanelet over den.',
       trifoldZ: 'Fold ved mærkerne som en harmonika (zigzag), så forsiden ender øverst.',
       booklet: 'Hold arkene i printrækkefølge, og læg dem i hinanden med ark 1 yderst. Fold stakken på midten, og hæft i folden.',
+      twoUp: 'Fold hvert ark på midten ved mærkerne, og skær langs folden. Så får du to ens foldere.',
     },
   },
   validation: {

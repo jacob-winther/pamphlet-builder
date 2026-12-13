@@ -13,13 +13,14 @@ export default {
     browseTemplates: 'Browse templates', open: 'Open {name}', panelCount: '{n} panels', updated: 'Changed {date}',
     copyPrefix: 'Copy of',
   },
-  fold: { flat: 'Flat', half: 'Half-fold', 'trifold-letter': 'Tri-fold (letter)', 'trifold-z': 'Tri-fold (Z)', booklet: 'Booklet' },
+  fold: { flat: 'Flat', half: 'Half-fold', 'trifold-letter': 'Tri-fold (letter)', 'trifold-z': 'Tri-fold (Z)', booklet: 'Booklet', 'two-up': '2 per sheet (cut)' },
   foldHelp: {
     flat: 'One sheet, front and back',
     half: 'Folded once: 4 panels',
     'trifold-letter': 'Rolled into thirds: 6 panels',
     'trifold-z': 'Zig-zag into thirds: 6 panels',
     booklet: 'Nested, stapled sheets: 8–64 pages',
+    'two-up': 'Two copies per sheet, cut in half: front and back',
   },
   orientation: { portrait: 'Portrait', landscape: 'Landscape' },
   newPamphlet: {
@@ -89,6 +90,7 @@ export default {
       flipShort: 'In the printer dialog, choose “Flip on short edge”.',
       flipLong: 'In the printer dialog, choose “Flip on long edge”.',
       actualSize: 'Print at 100 % / “Actual size”. Turn off “Fit to page”.',
+      twoUpCopies: 'Each sheet gives 2 pamphlets: for 50 pamphlets, print 25 copies.',
     },
     finisher: {
       pages: 'The PDF contains {count} pages of {w} × {h} mm in reading order.',
@@ -100,6 +102,7 @@ export default {
       trifoldLetter: 'Choose “Letter fold” / “Tri-fold (inward)” / “C-fold” in the finishing settings.',
       trifoldZ: 'Choose “Z-fold” in the finishing settings.',
       booklet: 'Choose “Saddle stitch” / “Booklet fold” in the finishing settings.',
+      twoUp: 'Turn folding and stapling off in the finishing settings. If your printer can cut, choose a cut in the middle.',
     },
     fold: {
       flat: 'No folding needed.',
@@ -107,6 +110,7 @@ export default {
       trifoldLetter: 'Lay the sheet with the cover side down. Fold the narrow inside flap in first, then fold the cover panel over it.',
       trifoldZ: 'Fold along the marks like an accordion (zig-zag), so the cover ends up on top.',
       booklet: 'Keep the sheets in printed order and nest them with sheet 1 on the outside. Fold the stack in half and staple along the fold.',
+      twoUp: 'Fold each sheet in half along the marks, then cut along the fold. You get two identical pamphlets.',
     },
   },
   validation: {

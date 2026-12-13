@@ -37,10 +37,10 @@ Run: `npm run test:unit`, `npm run test:e2e`, or all with `npm run test:all`.
 | Input | Valid classes | Invalid classes |
 |---|---|---|
 | Paper size | V: `A4`, `A3` | I: any other string (`A5`, `Letter`), non-string |
-| Fold type | V: `flat`, `half`, `trifold-letter`, `trifold-z`, `booklet` | I: other strings (`gatefold`) |
-| Orientation | V: `portrait`, `landscape` (flat only); folded types forced to portrait | I: other strings |
+| Fold type | V: `flat`, `half`, `trifold-letter`, `trifold-z`, `booklet`, `two-up` | I: other strings (`gatefold`) |
+| Orientation | V: `portrait`, `landscape` (flat only); folded types and `two-up` forced to portrait | I: other strings |
 
-Every valid paper × fold combination (2 × 5 = 10) is tested for panel count and size
+Every valid paper × fold combination (2 × 6 = 12) is tested for panel count and size
 (unit). End-to-end tests use pairwise coverage: every fold type at least once, and every paper
 size with folded and flat layouts.
 
@@ -131,7 +131,8 @@ Changing page count on an existing booklet:
 
 | Input | Classes |
 |---|---|
-| Mode × fold | manual × {flat, half, letter, Z, booklet}; finisher × {half, booklet} (reading order) and finisher × {flat, letter, Z} (same as manual) |
+| Mode × fold | manual × {flat, half, letter, Z, booklet, two-up}; finisher × {half, booklet} (reading order) and finisher × {flat, letter, Z, two-up} (same as manual) |
+| 2 per sheet (two-up) | front = panel 1 twice, back = panel 2 twice, each at A5 (A4 paper) / A4 (A3 paper); one cut mark line at L/2; long-edge flip rotates both back copies; instructions mention cutting and "2 pamphlets per sheet" |
 | Flip edge × sheet orientation | landscape+short (V, natural); landscape+long (backs rotated); portrait+long (natural); portrait+short (backs rotated); finisher reading order (never rotated) |
 | Paper | A4, A3 (page size in points: A4 landscape 841.89 × 595.28; A3 landscape 1190.55 × 841.89) |
 | Booklet pages | 8 (2 sheets → 4 PDF pages), 64 (16 sheets → 32 PDF pages) |
@@ -230,6 +231,22 @@ tools, and the tests call `execute` the same way a browser agent would.
 | `export_pdf` finisher on an 8-page booklet | 8 PDF pages in reading order |
 | Changes visible in the UI | element added by a tool appears on the canvas; autosaved and still there after reload |
 
+### 2.14 Paste image from the clipboard (REQ-ELM-07, REQ-EDT-10)
+
+| Class | Representative | Expected |
+|---|---|---|
+| V image on the clipboard | PNG; JPEG; WebP; GIF; exactly **10 485 760 B** | image added to the active panel, centred, aspect kept, selected, one undo step |
+| V image and text on the clipboard (browser "Copy image") | PNG + HTML/text | image added |
+| V several files, one is an image | text file + PNG | the image is added |
+| I unsupported image type | `image/svg+xml`, `image/bmp` | `validation.imageType`, nothing added |
+| I too large | **10 485 761 B** | `validation.imageSize`, nothing added |
+| I empty image | 0 B | `validation.imageEmpty` |
+| No image, element copied in the editor | internal clipboard set | element pasted (REQ-EDT-10) |
+| No image, nothing copied | text only / empty clipboard | nothing happens, browser default not blocked |
+| Focus in a text field | paste into the properties panel | normal text paste, no image added |
+| Copy an element after copying an image elsewhere | Ctrl/Cmd + C on an element, then Ctrl/Cmd + V | the element is pasted (the system clipboard was replaced) |
+| Export or save-as-template dialog open | paste | ignored |
+
 ## 3. Traceability matrix
 
 | Requirement | Unit tests | End-to-end tests |
@@ -242,7 +259,7 @@ tools, and the tests call `execute` the same way a browser agent would.
 | REQ-PER-01..03 | `stores/editor.spec.ts`, `stores/library.spec.ts` | `library.spec.ts` (reload), `editor.spec.ts` |
 | REQ-FMT-01..06 | `paper.spec.ts`, `factory.spec.ts`, `stores/editor.spec.ts` | `library.spec.ts`, `editor.spec.ts` |
 | REQ-EDT-01..16 | `geometry.spec.ts`, `stores/editor.spec.ts` | `editor.spec.ts` |
-| REQ-ELM-01..06 | `validation.spec.ts`, `stores/editor.spec.ts` | `elements.spec.ts` |
+| REQ-ELM-01..07 | `validation.spec.ts`, `stores/editor.spec.ts` | `elements.spec.ts`, `clipboard.spec.ts` |
 | REQ-TPL-01..08 | `templates.spec.ts`, `stores/templates.spec.ts` | `templates.spec.ts` |
 | REQ-EXP-01..10 | `imposition.spec.ts`, `pdf.spec.ts`, `stores/exporter.spec.ts` | `pdf-export.spec.ts` |
 | REQ-MCP-01..09 | `services/modelContext.spec.ts`, `stores/webmcp.spec.ts`, `architecture.spec.ts` | `webmcp.spec.ts` |
